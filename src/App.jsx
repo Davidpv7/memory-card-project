@@ -1,121 +1,60 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useState, useEffect } from "react"
+import CardGrid from './components/CardGrid'
+import Scoreboard from './components/Scoreboard'
+import styles from './App.module.css'
+
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [pokemon, setPokemon] = useState([])
+  const [clickedIds, setClickedIds] = useState([])
+  const [score, setScore] = useState(0);
+  const [bestScore, setBestScore] = useState(0);
+  const [gameOver, setGameover] = useState(false);
+
+  const handleCardClick = (id) => {
+    if(gameOver) setGameover(false)
+
+    if (clickedIds.includes(id)){
+      setScore(0)
+      setClickedIds([])
+      setGameover(true)
+    } else {
+      const newScore = score + 1
+      setScore(newScore);
+      if (newScore > bestScore) setBestScore(newScore);
+      setClickedIds([...clickedIds, id])
+      setPokemon([...pokemon].sort(() => Math.random() - 0.5))
+    }
+  }
+
+  useEffect(() => {
+    const fetchPokemon = async () => {
+      const results = await Promise.all(
+        Array.from( { length: 9 }, (_, i) =>
+         fetch(`https://pokeapi.co/api/v2/pokemon/${i + 1}`).then(res => res.json())
+      )
+    )
+
+    const formatted = results.map((p) => ({
+      id: p.id,
+      name: p.name,
+      image: p.sprites.front_default
+    }))
+
+    setPokemon(formatted);
+    
+    }
+
+    fetchPokemon()
+  }, [])
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div className={styles.app}>
+      <h1 className={styles.title}>Pokemon Memory Game</h1>
+      <Scoreboard score={score} bestScore={bestScore} />
+      {gameOver && <p className={styles.gameOver}>Game Over! Try again.</p>}
+      <CardGrid pokemon={pokemon} onCardClick={handleCardClick} />
+    </div>
   )
 }
 
